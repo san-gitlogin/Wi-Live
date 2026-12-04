@@ -10,5 +10,8 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
     && /root/.cargo/bin/rustup component add clippy
-RUN python3 -m venv /venv && /venv/bin/pip install -q aiortc==1.9.0 numpy cryptography
+# Every Python package pinned: an unpinned rebuild on 2026-12-04 pulled cryptography 51 and
+# pyOpenSSL 26 under aiortc 1.9.0, and the viewer stopped receiving frames (the handshake).
+RUN python3 -m venv /venv && /venv/bin/pip install -q aiortc==1.9.0 aioice==0.15.1 av==12.3.0 \
+      cryptography==46.0.7 pyOpenSSL==25.3.0 cffi==2.1.1 pylibsrtp==1.1.0 pyee==16.1.0 google-crc32c==1.9.1 numpy==2.5.5
 ENV PATH=/root/.cargo/bin:/venv/bin:$PATH

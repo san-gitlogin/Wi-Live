@@ -123,7 +123,14 @@ impl Host for AppHost {
         vec![
             ("sound", s.sound),
             ("mic", s.mic),
-            ("start_at_login", s.start_at_login),
+            (
+                "start_at_login",
+                if self.no_autostart {
+                    s.start_at_login
+                } else {
+                    autostart::state() == autostart::State::On
+                },
+            ),
         ]
     }
     fn set_switch(&self, name: &str, on: bool) -> bool {
@@ -141,8 +148,14 @@ impl Host for AppHost {
             "start_at_login" => {
                 s.start_at_login = on;
                 if !self.no_autostart {
-                    if let Err(e) = autostart::set(on) {
-                        log::warn!("start at login: {e}");
+                    match autostart::set(on) {
+                        // On macOS an entry turned off in Login Items can only be turned
+                        // back on there: Login Items is opened and the switch stays off.
+                        Ok(st) => {
+                            s.start_at_login = st == autostart::State::On;
+                            s.autostart_written = s.start_at_login;
+                        }
+                        Err(e) => log::warn!("start at login: {e}"),
                     }
                 }
             }
@@ -156,6 +169,29 @@ impl Host for AppHost {
 fn main() {
     if std::env::args().any(|a| a == "--version" || a == "-V") {
         println!("Wi-Live {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    // `wilive --autostart [status|on|off]`: what starting at login will do, or change
+    // it, then exit. For support and for the tests on each OS (run from inside the
+    // installed app: on macOS the login item is the app bundle itself).
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--autostart") {
+        let r = match args.get(2).map(String::as_str).unwrap_or("status") {
+            "status" => Ok(autostart::state()),
+            "on" => autostart::set(true),
+            "off" => autostart::set(false),
+            other => {
+                eprintln!("--autostart status|on|off, not {other}");
+                std::process::exit(2);
+            }
+        };
+        match r {
+            Ok(st) => println!("{st:?}"),
+            Err(e) => {
+                println!("error: {e}");
+                std::process::exit(1);
+            }
+        }
         return;
     }
     // WILIVE_HOME and WILIVE_NO_AUTOSTART are for development and tests: a test
@@ -221,10 +257,16 @@ fn main() {
     updater.watch();
     std::panic::set_hook(Box::new(|p| log::error!("panic: {p}")));
 
-    let settings = store.settings();
-    if settings.start_at_login && !no_autostart {
-        if let Err(e) = autostart::set(true) {
-            log::warn!("start at login: {e}");
+    let mut settings = store.settings();
+    if !no_autostart {
+        // Writes nothing when the OS already does what is stored, and takes the person's
+        // "off" from the OS's own settings as theirs (D-13).
+        let (want, written) =
+            autostart::reconcile(settings.start_at_login, settings.autostart_written);
+        if (want, written) != (settings.start_at_login, settings.autostart_written) {
+            settings.start_at_login = want;
+            settings.autostart_written = written;
+            store.save_settings(&settings);
         }
     }
     let Some(cert) = store.cert() else {

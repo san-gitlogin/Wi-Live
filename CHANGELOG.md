@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.2.2 - 2026-12-04
 
+- **Starting at login no longer looks like malware to security software** (D-13). An
+  organisation's endpoint security blocked Wi-Live and alerted on "Run key persistence":
+  it ran `reg.exe` to write its login entry on every launch. Now it uses each system's own
+  way (macOS: a Login Item in System Settings; Windows: the registry API; Linux: the XDG
+  file), writes only when something changes, and never turns itself back on after you
+  turn it off in Task Manager, Login Items or your desktop's settings. Still on by
+  default, with the switch in Wi-Live's window.
 - **The activity log says why a viewer stopped, correctly.** A device that closed its page
   was logged "stopped watching ... (capture)", as if the screen capture had failed: our
   own clean-up on the way out was read as the picture's feed failing. It now says "(left)".

@@ -38,6 +38,9 @@ kill $APP
 SH
 dbus-run-session -- sh /tmp/session.sh "$H"
 
+step "starting at login (XDG autostart): every rule, with the real app"
+sh tests/linux/autostart.sh ./target/release/wilive
+
 step "real X11 capture + OpenH264, paired and watched by a Python WebRTC viewer"
 sh tests/linux/x11_e2e.sh ./target/release/examples/serve
 echo; echo "ALL PASSED on Linux $(uname -m)"

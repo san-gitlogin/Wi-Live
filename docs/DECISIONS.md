@@ -141,3 +141,38 @@ Guarded by `tests/e2e/test_owner_window.py::test_without_screen_recording_a_devi
 
 The owner: "No need of https! We use it locally only, just like HID-Fi." Wi-Live stays a
 local site on the home network. docs/HTTPS.md is kept as a record of what it would take.
+
+## D-13 Starting at login: on by default, the OS's own way, never fighting the person (2026-12-04)
+
+Seen by the owner: installing Wi-Live on their organisation's laptop, endpoint security
+blocked it and IT was alerted to "Run key persistence written by wilive". The cause: on
+its first run Wi-Live switched starting at login on without a word and wrote it by
+running `reg.exe` (and on every launch after) - the exact pattern malware uses (MITRE
+ATT&CK T1547.001). Owner: on by default, "I don't want the user searching here and
+there", and not caught as a threat.
+
+- **On by default, shown, one switch.** The owner's window opens on the first run with
+  "Start at login" in it; the person can turn it off there.
+- **Each OS's own mechanism, never a spawned tool.** macOS 13+: SMAppService (a Login
+  Item, listed and switchable in System Settings; macOS 12 keeps the LaunchAgent).
+  Windows: the Run key through the registry API, never `reg.exe`. Linux: the XDG file.
+- **Written only when something must change.** A launch with the entry already right
+  writes nothing.
+- **The OS's switch wins.** Disabled in Task Manager, removed from Login Items, turned
+  off in the desktop's startup settings, or removed by any tool: Wi-Live shows off and
+  never puts it back by itself. Only the person, from Wi-Live's own switch, can.
+- **Only an entry for another copy (moved, reinstalled) is repointed**; an old
+  LaunchAgent is removed only if it starts this copy or a copy that is gone.
+- `wilive --autostart [status|on|off]` reports or changes it (support, tests).
+
+Not done, by the owner's budget: code signing on Windows (paid). A Microsoft Store build
+(free registration and signing since 2025, StartupTask declared in the package) is the
+next step. A corporate machine may still block an unsigned app; that is IT's decision.
+
+Guarded by: `crates/wilive/src/autostart.rs` tests (the launch decision table; the
+registry rules against the real Windows registry), `tests/static/test_autostart.py`
+(no spawned registry/launchctl tool; launch only reconciles; no password-prompting tool
+in tests), `tests/e2e/test_autostart_mac.py` (SMAppService, release-signed test copy,
+opt-in), `tests/windows/autostart_e2e.py` and `upgrade_e2e.py` (real app and the real
+0.2.1 release), `tests/linux/autostart.sh`, and a real reboot in the Windows VM
+(enabled: started at login; disabled in Task Manager: did not).

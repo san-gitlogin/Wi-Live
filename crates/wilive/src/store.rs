@@ -24,6 +24,9 @@ pub struct Settings {
     pub mic: bool,
     /// The port viewers last used, tried first so their bookmark keeps working.
     pub port: Option<u16>,
+    /// Wi-Live itself put the login entry in place (and it was there when last
+    /// checked). If it has gone since, the person removed it (autostart.rs, D-13).
+    pub autostart_written: bool,
 }
 
 impl Default for Settings {
@@ -33,6 +36,7 @@ impl Default for Settings {
             sound: true,
             mic: false,
             port: None,
+            autostart_written: false,
         }
     }
 }

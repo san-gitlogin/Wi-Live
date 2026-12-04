@@ -19,6 +19,32 @@ Newest first. Read REQUIREMENTS.md, DESIGN.md and DECISIONS.md before continuing
 
 ## Log
 
+### 2026-12-04: starting at login, rebuilt so security software does not flag it (D-13)
+
+The owner's organisation's endpoint security blocked Wi-Live ("Run key persistence written
+by wilive"). Starting at login now uses each OS's own mechanism (SMAppService on macOS 13+,
+the registry API on Windows, XDG on Linux), writes only when needed, and never fights the
+person's own "off". Tested on all three, each against a recorded baseline of v0.2.1's code:
+
+- macOS 15.8 (owner's Mac): 9/9 with a copy signed by Wi-Live's release certificate under its
+  own bundle id (`tests/e2e/test_autostart_mac.py`, opt-in). Not possible here: logging out
+  to watch the login item fire (the session runs on this Mac); SMAppService's status stands in.
+- Windows 11 ARM64 VM: 21/21 unit tests (the registry rules against the real registry),
+  22/22 real-app scenarios, a real upgrade from the released 0.2.1 (its reg.exe entry
+  recognised, nothing rewritten), the self-update test, and **two real reboots**: enabled -
+  Wi-Live started at login from a path with spaces; disabled the way Task Manager does - it
+  did not. The browser suite: 59 passed; the 1080p/3K latency floors fail in the VM exactly
+  as with the baseline server (software encode under emulation, no GPU).
+- Linux (ARM64 VM): all passed, including 18 autostart rules with the real app.
+- Found on the way and fixed: the Linux test image pulled cryptography 51 / pyOpenSSL 26
+  under aiortc 1.9.0 and its WebRTC viewer stopped receiving frames (the baseline failed
+  the same way): every Python package is now pinned. The VM's test account password had
+  expired (auto-logon stopped): reset, set never to expire. The Windows unit test that makes
+  a DTLS certificate fails over SSH only (no interactive session); run unit tests with
+  `vm.sh desktop`.
+- Also: an old-LaunchAgent cleanup that could have removed another installed copy's entry
+  (caught while testing; now only this copy's or a dead copy's).
+
 ### 2026-11-26: phones, Windows, Linux, CI, the repo, the first release
 
 Owner's live test on an iPhone: controls dead on its side, full screen did nothing,
