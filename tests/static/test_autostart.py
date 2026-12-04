@@ -28,9 +28,9 @@ def test_the_login_entry_is_only_written_in_autostart_rs():
     """One place decides about the login entry, with its rules (write only when needed,
     the OS's switch wins); nothing else names the Run key or LaunchAgents."""
     owners = {"crates/wilive/src/autostart.rs"}
-    bad = [str(f.relative_to(ROOT)) for f in SRC
+    bad = [f.relative_to(ROOT).as_posix() for f in SRC
            if re.search(r"CurrentVersion\\+Run|LaunchAgents|SMAppService|autostart/wilive\.desktop", f.read_text(errors="replace"))
-           and str(f.relative_to(ROOT)) not in owners]
+           and f.relative_to(ROOT).as_posix() not in owners]
     assert not bad, bad
 
 

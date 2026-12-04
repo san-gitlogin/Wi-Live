@@ -57,7 +57,9 @@ jobs:
         if: runner.os == 'Linux' && runner.arch == 'ARM64'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb x11-utils x11-xserver-utils x11-apps libavdevice-dev libavfilter-dev libopus-dev libvpx-dev libsrtp2-dev
-          python -m pip install aiortc==1.9.0
+          # Every package pinned, as in tests/linux/Dockerfile: unpinned, pip took cryptography 51 /
+          # pyOpenSSL 26 under aiortc 1.9.0 and the viewer stopped receiving frames (2026-12-04).
+          python -m pip install aiortc==1.9.0 aioice==0.15.1 av==12.3.0 cryptography==46.0.7 pyOpenSSL==25.3.0 cffi==2.1.1 pylibsrtp==1.1.0 pyee==16.1.0 google-crc32c==1.9.1
           sh tests/linux/x11_e2e.sh ./target/release/examples/serve
       - name: Browser tiers (real Google Chrome, and WebKit)
         if: runner.arch != 'ARM64'   # no Google Chrome for Linux on ARM (tests/linux covers it with a Python viewer)
